@@ -11,9 +11,9 @@
 |---|---|
 | Promotion | dsp6|
 | Groupe (numéro ou nom) |Henintsoa-Anja |
-| Lien du dépôt Git | |
+| Lien du dépôt Git |https://github.com/Kanto007-Andria/5074.git |
 | SGBD choisi (MySQL ou PostgreSQL) | sqlite|
-| Heure de début du TP | |
+| Heure de début du TP |08:30|
 | Heure de fin du TP | |
 
 ### Membres du binôme
@@ -31,8 +31,8 @@ Indiquer pour chaque étape le responsable principal, l'heure de début et l'heu
 
 | Étape | Responsable (E1, E2 ou les deux) | Début | Fin | Terminée (oui, non, partielle) |
 |---|---|---|---|---|
-| 1. Conception et base de données | | | | |
-| 2. Requêtes SQL : activité et bénéfices | | | | |
+| 1. Conception et base de données |E2 |10:11 |10:48 | oui|
+| 2. Requêtes SQL : activité et bénéfices |E2 |11:10 |11:30 |oui |
 | 3. Pannes et disponibilité | | | | |
 | 4. Salaire et pourcentages modifiables | | | | |
 | 5. Application web (3 pages) | | | | |
@@ -43,7 +43,7 @@ Indiquer pour chaque étape le responsable principal, l'heure de début et l'heu
 
 | Heure | Auteur | Message du commit | Étape concernée |
 |---|---|---|---|
-| | | | |
+|11 |E2 |Test-bebefice-activite |etape1 -etape3:3|
 | | | | |
 | | | | |
 
@@ -53,86 +53,186 @@ Indiquer pour chaque étape le responsable principal, l'heure de début et l'heu
 
 ### 3.1 Tables identifiées
 
+
 | Table | Rôle | Colonnes principales |
 |---|---|---|
-| | | |
-| | | |
-| | | |
+| tracteur | Enregistre les tracteurs de la coopérative | id, immatriculation, modele |
+| chauffeur | Enregistre les chauffeurs de la coopérative | id, nom, telephone |
+| parcelle | Répertorie les parcelles des clients connues à l'avance et leur superficie | id, nom, client, surface_ha |
+| affectation | Associe un tracteur et un chauffeur fixes pour toute une journée | id, date_jour, id_tracteur, id_chauffeur |
+| intervention | Enregistre chaque travail réalisé sur une parcelle durant une affectation | id, id_affectation, id_parcelle, date_heure_debut, date_heure_fin, montant_recette, montant_gasoil |
 
 ### 3.2 Schéma (MCD ou MLD)
 
 Coller ici le schéma (image ou texte) :
 
 ```text
+tracteur (id PK, immatriculation, modele)
+chauffeur (id PK, nom, telephone)
+parcelle (id PK, nom, client, surface_ha)
+affectation (id PK, date_jour, #id_tracteur FK, #id_chauffeur FK)
+intervention (id PK, #id_affectation FK, #id_parcelle FK, date_heure_debut, date_heure_fin, montant_recette, montant_gasoil)
+
+Relations :
+- tracteur (1,n) ---- (1,1) affectation
+- chauffeur (1,n) ---- (1,1) affectation
+- affectation (1,n) ---- (1,1) intervention
+- parcelle (1,n) ---- (1,1) intervention
 
 ```
 
 ### 3.3 Choix de conception à justifier
 
 - Où est enregistré le couple chauffeur et tracteur pour une journée ?
-  Réponse :
+  Réponse :Où est enregistré le couple chauffeur et tracteur pour une journée ?
+  Réponse : Dans la table `affectation` (`date_jour`, `id_tracteur`, `id_chauffeur`).
 - Comment est modélisée la panne (période avec date de début et date de fin) ?
   Réponse :
 - Où est stocké le montant de recette minimum par tracteur ?
   Réponse :
 - Où sont stockés les pourcentages de salaire (6 % et 20 %) ?
   Réponse :
+  
 
 ### 3.4 Script de création et données de test
 
-Fichiers du dépôt : `sql/` (indiquer les noms)
+Fichiers du dépôt : `database/init.php` (et `database/app.sqlite` généré lors de l'exécution).
 
 ```sql
--- Coller ici les instructions principales (CREATE TABLE)
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE tracteur (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    immatriculation TEXT NOT NULL UNIQUE,
+    modele TEXT NOT NULL
+);
+
+CREATE TABLE chauffeur (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL,
+    telephone TEXT NOT NULL
+);
+
+CREATE TABLE parcelle (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL,
+    client TEXT NOT NULL,
+    surface_ha REAL NOT NULL
+);
+
+CREATE TABLE affectation (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date_jour DATE NOT NULL,
+    id_tracteur INTEGER NOT NULL,
+    id_chauffeur INTEGER NOT NULL,
+    UNIQUE(date_jour, id_tracteur),
+    UNIQUE(date_jour, id_chauffeur),
+    FOREIGN KEY (id_tracteur) REFERENCES tracteur(id),
+    FOREIGN KEY (id_chauffeur) REFERENCES chauffeur(id)
+);
+
+CREATE TABLE intervention (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_affectation INTEGER NOT NULL,
+    id_parcelle INTEGER NOT NULL,
+    date_heure_debut DATETIME NOT NULL,
+    date_heure_fin DATETIME NOT NULL,
+    montant_recette REAL NOT NULL,
+    montant_gasoil REAL NOT NULL,
+    FOREIGN KEY (id_affectation) REFERENCES affectation(id),
+    FOREIGN KEY (id_parcelle) REFERENCES parcelle(id)
+);
 ```
 
-Jeu de données : nombre de tracteurs, de chauffeurs, d'interventions, de jours couverts.
+Jeu de données : **3 tracteurs**, **3 chauffeurs**, **6 parcelles**, **6 affectations** et **10 interventions** réparties sur **3 jours** (14, 15 et 16 décembre 2026).
 
 ---
-
 ## 4. Étape 2 – Requêtes SQL : activité et bénéfices
 
 ### Demande 1 – Liste par jour des tracteurs et du chauffeur (hectares, recette, gasoil)
 
 ```sql
-
+SELECT 
+    a.date_jour,
+    t.immatriculation,
+    t.modele,
+    c.nom AS chauffeur,
+    COALESCE(SUM(p.surface_ha), 0) AS hectares_travailles,
+    COALESCE(SUM(i.montant_recette), 0) AS montant_recette,
+    COALESCE(SUM(i.montant_gasoil), 0) AS montant_gasoil
+FROM affectation a
+JOIN tracteur t ON a.id_tracteur = t.id
+JOIN chauffeur c ON a.id_chauffeur = c.id
+LEFT JOIN intervention i ON i.id_affectation = a.id
+LEFT JOIN parcelle p ON i.id_parcelle = p.id
+GROUP BY a.id
+ORDER BY a.date_jour DESC, t.immatriculation ASC;
 ```
 
 Résultat obtenu (copie du tableau ou capture) :
 
 ```text
-
+Date       | Tracteur                       | Chauffeur           | Hectares travaillés | Montant recette | Montant gasoil
+-----------+--------------------------------+---------------------+---------------------+-----------------+---------------
+2026-12-16 | 1904 TAF - New Holland TT75    | Rasoanaivo Mamy     | 3.5 ha              | 225000 Ar       | 52000 Ar
+2026-12-16 | 7390 TAE - John Deere 5050D    | Rakotomalala Jean   | 5 ha                | 330000 Ar       | 78000 Ar
+2026-12-15 | 4812 TAD - Massey Ferguson 240 | Rakotomalala Jean   | 5.5 ha              | 340000 Ar       | 80000 Ar
+2026-12-15 | 7390 TAE - John Deere 5050D    | Randrianarisoa Hery | 4.2 ha              | 275000 Ar       | 65000 Ar
 ```
 
-Difficultés rencontrées :
+Difficultés rencontrées : Regrouper par `affectation.id` (et non uniquement par date) afin de séparer chaque binôme tracteur/chauffeur sur une même journée et éviter de fausser les sommes lors des jointures multiples.
 
 ### Demande 2 – Total du bénéfice par tracteur
 
 ```sql
-
+SELECT 
+    t.immatriculation,
+    t.modele,
+    COALESCE(SUM(i.montant_recette - i.montant_gasoil), 0) AS benefice
+FROM tracteur t
+LEFT JOIN affectation a ON t.id = a.id_tracteur
+LEFT JOIN intervention i ON a.id = i.id_affectation
+GROUP BY t.id
+ORDER BY benefice DESC;
 ```
 
 Résultat obtenu :
 
 ```text
-
+Tracteur                       | Bénéfice
+-------------------------------+----------
+7390 TAE - John Deere 5050D    | 462000 Ar
+4812 TAD - Massey Ferguson 240 | 260000 Ar
+1904 TAF - New Holland TT75    | 173000 Ar
 ```
 
 Vérification manuelle d'au moins un total (calcul à la main) :
+* Pour le tracteur **`4812 TAD - Massey Ferguson 240`** (utilisé le 15/12/2026 par Rakotomalala Jean) :
+  * Intervention 1 (Parcelle Antanety) : 160 000 - 38 000 = 122 000 Ar
+  * Intervention 2 (Parcelle Vinaninkarena) : 180 000 - 42 000 = 138 000 Ar
+  * **Total** : 122 000 + 138 000 = **260 000 Ar** (conforme au résultat SQL).
 
 ### Demande 3 – Total du bénéfice par jour
 
 ```sql
-
+SELECT 
+    a.date_jour,
+    COALESCE(SUM(i.montant_recette - i.montant_gasoil), 0) AS benefice
+FROM affectation a
+LEFT JOIN intervention i ON a.id = i.id_affectation
+GROUP BY a.date_jour
+ORDER BY a.date_jour DESC;
 ```
 
 Résultat obtenu :
 
 ```text
-
+Date       | Bénéfice
+-----------+----------
+2026-12-16 | 425000 Ar
+2026-12-15 | 470000 Ar
 ```
 
----
 
 ## 5. Étape 3 – Pannes et disponibilité
 
