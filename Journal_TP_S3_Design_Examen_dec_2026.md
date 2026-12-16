@@ -33,8 +33,8 @@ Indiquer pour chaque étape le responsable principal, l'heure de début et l'heu
 |---|---|---|---|---|
 | 1. Conception et base de données |E2 |10:11 |10:48 | oui|
 | 2. Requêtes SQL : activité et bénéfices |E2 |11:10 |11:30 |oui |
-| 3. Pannes et disponibilité | | | | |
-| 4. Salaire et pourcentages modifiables | | | | |
+| 3. Pannes et disponibilité | E1|11:30 |12 | oui|
+| 4. Salaire et pourcentages modifiables |E1 |12 |12:39 | oui|
 | 5. Application web (3 pages) | | | | |
 | Bonus : interventions les plus rentables | | | | |
 | Bonus : taux de pannes mensuel | | | | |
@@ -242,12 +242,24 @@ Dates testées (au moins une date avec panne, une date sans panne, une date en l
 
 | Date testée | Tracteurs attendus | Tracteurs obtenus | Conforme |
 |---|---|---|---|
-| | | | |
-| | | | |
-| | | | |
+| 16/12/2026 | 4812 TAD, 7390 TAE | 4812 TAD, 7390 TAE | Oui |
+| 18/12/2026 | 4812 TAD, 7390 TAE, 1904 TAF | 4812 TAD, 7390 TAE, 1904 TAF | Oui |
+| 17/12/2026 | 4812 TAD, 7390 TAE | 4812 TAD, 7390 TAE | Oui |
 
 ```sql
-
+SELECT
+    t.id,
+    t.immatriculation,
+    t.modele
+FROM tracteur t
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM panne p
+    WHERE p.id_tracteur = t.id
+    AND DATE(p.date_debut) <= DATE('2026-12-16')
+    AND DATE(p.date_fin) >= DATE('2026-12-16')
+)
+ORDER BY t.immatriculation;
 ```
 
 ---
@@ -259,12 +271,47 @@ Dates testées (au moins une date avec panne, une date sans panne, une date en l
 Règle appliquée : 20 % si recette journalière ≥ recette minimum, 6 % sinon.
 
 ```sql
+SELECT
+    a.date_jour,
+    c.nom AS chauffeur,
+    t.immatriculation,
+    SUM(i.montant_recette) AS recette_journaliere,
+    t.recette_minimum,
 
+    CASE
+        WHEN SUM(i.montant_recette) >= t.recette_minimum
+        THEN 20
+        ELSE 6
+    END AS pourcentage,
+
+    ROUND(
+        SUM(i.montant_recette) *
+        CASE
+            WHEN SUM(i.montant_recette) >= t.recette_minimum
+            THEN 20
+            ELSE 6
+        END / 100,
+        2
+    ) AS salaire
+
+FROM affectation a
+JOIN chauffeur c ON a.id_chauffeur = c.id
+JOIN tracteur t ON a.id_tracteur = t.id
+JOIN intervention i ON i.id_affectation = a.id
+
+GROUP BY a.id
+ORDER BY a.date_jour DESC;
 ```
 
 Résultat obtenu :
 
 ```text
+Date        | Chauffeur            | Tracteur  | Recette journalière | Recette minimum | Pourcentage | Salaire
+------------|----------------------|-----------|---------------------|-----------------|-------------|----------
+2026-12-16  | Rasoanaivo Mamy      | 1904 TAF  | 225000 Ar           | 90000 Ar        | 20 %        | 45000 Ar
+2026-12-16  | Rakotomalala Jean    | 7390 TAE  | 330000 Ar           | 120000 Ar       | 20 %        | 66000 Ar
+2026-12-15  | Randrianarisoa Hery  | 7390 TAE  | 275000 Ar           | 120000 Ar       | 20 %        | 55000 Ar
+2026-12-15  | Rakotomalala Jean    | 4812 TAD  | 340000 Ar           | 100000 Ar       | 20 %        | 68000 Ar
 
 ```
 
@@ -272,18 +319,25 @@ Résultat obtenu :
 
 Méthode choisie pour conserver les anciens salaires corrects (historique, date d'effet, autre) :
 
-Schéma de la table des pourcentages :
+Schéma de la table des pourcentages :![alt text](<Capture d’écran du 2026-12-16 12-28-49.png>)
 
 ```sql
-
+CREATE TABLE parametre_salaire (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date_application DATE NOT NULL,
+    pourcentage_bas REAL NOT NULL,
+    pourcentage_haut REAL NOT NULL
+);
 ```
 
 Test réalisé (avant et après modification) :
 
 | Chauffeur | Jour | Salaire avant modification | Salaire après modification | Identique pour les anciens jours |
-|---|---|---|---|---|
-| | | | | |
-| | | | | |
+|---|---|---:|---:|---|
+| Rakotomalala Jean | 15/12/2026 | 68 000 Ar | 68 000 Ar | Oui |
+| Randrianarisoa Hery | 15/12/2026 | 55 000 Ar | 55 000 Ar | Oui |
+| Rasoanaivo Mamy | 16/12/2026 | 45 000 Ar | 45 000 Ar | Oui |
+| Rakotomalala Jean | 16/12/2026 | 66 000 Ar | 66 000 Ar | Oui |
 
 ---
 
