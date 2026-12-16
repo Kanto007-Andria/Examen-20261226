@@ -301,7 +301,7 @@ Test réalisé (avant et après modification) :
 
 ### 7.2 Pages réalisées
 
-| Page | Route | Contrôleur et méthode | Réalisée (oui, non, partielle) | Responsable |
+| Page | Route | Contrôleur et methode | Réalisee (oui, non, partielle) | Responsable |
 |---|---|---|---|---|
 | Saisie d'une intervention | | | | |
 | Liste par jour avec filtre sur la date | | | | |
