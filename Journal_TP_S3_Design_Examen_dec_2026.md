@@ -330,7 +330,7 @@ CREATE TABLE parametre_salaire (
 );
 ```
 
-Test réalisé (avant et après modification) :
+Test realise (avant et apres modification) :
 
 | Chauffeur | Jour | Salaire avant modification | Salaire après modification | Identique pour les anciens jours |
 |---|---|---:|---:|---|
