@@ -9,10 +9,10 @@
 
 | Champ | Valeur |
 |---|---|
-| Promotion | |
-| Groupe (numéro ou nom) | |
+| Promotion | dsp6|
+| Groupe (numéro ou nom) |Henintsoa-Anja |
 | Lien du dépôt Git | |
-| SGBD choisi (MySQL ou PostgreSQL) | |
+| SGBD choisi (MySQL ou PostgreSQL) | sqlite|
 | Heure de début du TP | |
 | Heure de fin du TP | |
 
@@ -20,8 +20,8 @@
 
 | Nom et prénom | Numéro d'étudiant | Adresse e-mail | Compte Git |
 |---|---|---|---|
-| Étudiant 1 | | | |
-| Étudiant 2 | | | |
+| RAVAOARISOA Ranjanoro|ETU4803 |ranjaravaoarisoa@gmail.com |Anja4803 |
+| ANDRIANADRASANA Henintsoa Kanto Maeva|ETU5074 |kantomaeva42@gmail.com |Kanto007-Andria|
 
 ---
 
