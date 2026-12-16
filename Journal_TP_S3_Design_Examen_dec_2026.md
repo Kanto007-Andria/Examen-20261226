@@ -174,7 +174,7 @@ Résultat obtenu (copie du tableau ou capture) :
 ```text
 Date       | Tracteur                       | Chauffeur           | Hectares travaillés | Montant recette | Montant gasoil
 -----------+--------------------------------+---------------------+---------------------+-----------------+---------------
-2026-12-16 | 1904 TAF - New Holland TT75    | Rasoanaivo Mamy     | 3.5 ha              | 225000 Ar       | 52000 Ar
+2026-12-16 | 1904 TAF - New Holland TT75    | Rasoanaivo mamy     | 3.5 ha              | 225000 Ar       | 52000 Ar
 2026-12-16 | 7390 TAE - John Deere 5050D    | Rakotomalala Jean   | 5 ha                | 330000 Ar       | 78000 Ar
 2026-12-15 | 4812 TAD - Massey Ferguson 240 | Rakotomalala Jean   | 5.5 ha              | 340000 Ar       | 80000 Ar
 2026-12-15 | 7390 TAE - John Deere 5050D    | Randrianarisoa Hery | 4.2 ha              | 275000 Ar       | 65000 Ar
