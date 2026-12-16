@@ -180,7 +180,7 @@ Date       | Tracteur                       | Chauffeur           | Hectares tra
 2026-12-15 | 7390 TAE - John Deere 5050D    | Randrianarisoa Hery | 4.2 ha              | 275000 Ar       | 65000 Ar
 ```
 
-Difficultés rencontrées : Regrouper par `affectation.id` (et non uniquement par date) afin de séparer chaque binôme tracteur/chauffeur sur une même journée et éviter de fausser les sommes lors des jointures multiples.
+Difficultés rencontrées : Regroupe par `affectation.id` (et non uniquement par date) afin de séparer chaque binôme tracteur/chauffeur sur une même journée et éviter de fausser les sommes lors des jointures multiples.
 
 ### Demande 2 – Total du bénéfice par tracteur
 
