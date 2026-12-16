@@ -71,7 +71,7 @@ tracteur (id PK, immatriculation, modele)
 chauffeur (id PK, nom, telephone)
 parcelle (id PK, nom, client, surface_ha)
 affectation (id PK, date_jour, #id_tracteur FK, #id_chauffeur FK)
-intervention (id PK, #id_affectation FK, #id_parcelle Fk, date_heure_debut, date_heure_fin, montant_recette, montant_gasoil)
+intervention (id PK, #id_affectation FK, #id_parcelle FK, date_heure_debut, date_heure_fin, montant_recette, montant_gasoil)
 
 Relations :
 - tracteur (1,n) ---- (1,1) affectation
