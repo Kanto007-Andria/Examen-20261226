@@ -180,7 +180,7 @@ Date       | Tracteur                       | Chauffeur           | Hectares tra
 2026-12-15 | 7390 TAE - John Deere 5050D    | Randrianarisoa Hery | 4.2 ha              | 275000 Ar       | 65000 Ar
 ```
 
-Difficultés rencontrées : Regrouper par `affectation.id` (et non uniquement par date) afin de séparer chaque binôme tracteur/chauffeur sur une même journée et éviter de fausser les sommes lors des jointures multiples.
+Difficultés rencontrées : Regroupe par `affectation.id` (et non uniquement par date) afin de séparer chaque binôme tracteur/chauffeur sur une même journée et éviter de fausser les sommes lors des jointures multiples.
 
 ### Demande 2 – Total du bénéfice par tracteur
 
@@ -347,11 +347,11 @@ Test realise (avant et apres modification) :
 
 | Élément | Fichier ou dossier |
 |---|---|
-| Fichier de routes | |
-| Contrôleurs | |
-| Modèles ou accès base de données | |
-| Vues | |
-| Configuration de la base | |
+| Fichier de routes |app/config/routes.php|
+| Contrôleurs |app/Controllers/Cooperative.php |
+| Modèles ou accès base de données |app/Models/CooperativeModel.php |
+| Vues |app/views/ (cooperative.php, ajouter_intervention.php, liste_jour.php, salaire_chauffeur.php, disponibilite.php, stats.php) |
+| Configuration de la base | app/config/config.php et database/init.php (database/app.sqlite)  |
 
 ### 7.2 Pages réalisées
 
@@ -371,9 +371,9 @@ Ajouter les images dans le dossier `captures/` du dépôt et les référencer :
 
 ### 7.4 Fonctionnalités non terminées ou limites connues
 
--
--
-
+- Absence de contrôle des chevauchements d'heures entre deux interventions d'un même chauffeur au cours d'une même journée lors de la saisie (seule l'unicité du couple tracteur/chauffeur par jour est vérifiée).
+- Absence de formulaire web dédié pour enregistrer ou modifier directement une panne de tracteur ou ajouter de nouveaux tracteurs, chauffeurs et parcelles (gérés uniquement via la base de données).
+- Interface utilisateur volontairement sobre (HTML brut sans framework CSS) et absence d
 ---
 
 ## 8. Bonus (si le temps le permet)
@@ -381,13 +381,34 @@ Ajouter les images dans le dossier `captures/` du dépôt et les référencer :
 ### Interventions les plus rentables par jour
 
 ```sql
-
+SELECT 
+    a.date_jour,
+    p.nom AS parcelle,
+    t.immatriculation,
+    c.nom AS chauffeur,
+    MAX(i.montant_recette - i.montant_gasoil) AS benefice
+FROM intervention i
+JOIN affectation a ON i.id_affectation = a.id
+JOIN parcelle p ON i.id_parcelle = p.id
+JOIN tracteur t ON a.id_tracteur = t.id
+JOIN chauffeur c ON a.id_chauffeur = c.id
+GROUP BY a.date_jour
+ORDER BY a.date_jour DESC;
 ```
 
 ### Taux de pannes par mois (en pourcentage, 22 jours de travail par mois)
 
 ```sql
-
+SELECT 
+    t.immatriculation,
+    t.modele,
+    strftime('%Y-%m', p.date_debut) AS mois,
+    SUM(julianday(DATE(p.date_fin)) - julianday(DATE(p.date_debut)) + 1) AS jours_panne,
+    ROUND((SUM(julianday(DATE(p.date_fin)) - julianday(DATE(p.date_debut)) + 1) * 100.0) / 22, 2) AS taux_panne
+FROM tracteur t
+LEFT JOIN panne p ON t.id = p.id_tracteur
+GROUP BY t.id, mois
+ORDER BY mois DESC;
 ```
 
 ---
@@ -396,15 +417,26 @@ Ajouter les images dans le dossier `captures/` du dépôt et les référencer :
 
 Lister **chaque** prompt utilisé (assistant IA, moteur de recherche, forum), sans en omettre.
 
+
 | N° | Heure | Étudiant | Outil | Prompt envoyé (copie intégrale) | Utilisation de la réponse (reprise telle quelle, adaptée, rejetée) |
 |---|---|---|---|---|---|
-| 1 | | | | | |
-| 2 | | | | | |
-| 3 | | | | | |
+| 1 | 11:10 | E2 | Google | Comment modéliser en SQLite le fait qu'un chauffeur et un tracteur restent fixes sur une journée avec plusieurs interventions sur des parcelles connues à l'avance ? | Adaptée (création de la table intermédiaire `affectation` avec contraintes `UNIQUE` dans notre fichier `database/init.php`) |
+| 2 | 11:45 | E2 | Google | Requête SQL SQLite pour afficher par jour le tracteur, le chauffeur, le total des hectares travaillés, la recette et le gasoil | Adaptée (intégration de la requête dans notre méthode `getListeParJour()` de `CooperativeModel.php` en l'ajustant à nos noms de colonnes) |
+| 3 | 12:25 | E2 | Google | Erreur FlightPHP : Uncaught Error: Class "App\Middlewares\AuthMiddleware" not found dans routes.php | Reprise telle quelle (suppression de l'appel au middleware dans `app/config/routes.php` car pas d'authentification requise) |
+| 4 | 13:15 | E2 | Google | Comment filtrer une requête SQL GROUP BY par date en PHP PDO quand un champ input date est soumis en GET ? | Adaptée (ajout de la condition `WHERE a.date_jour = ...` dans notre fonction `getListeParDate()` et liaison avec notre vue `liste_jour.php`) |
+| 5 | 14:15 | E2 | Google | Calcul SQLite du nombre de jours entre deux dates avec julianday pour calculer un taux de panne mensuel sur 22 jours ouvrables | Adaptée (utilisation de `julianday(DATE(date_fin)) - julianday(DATE(date_debut)) + 1` dans notre méthode `getTauxPannesParMois()`) |
+
 
 ### Exemple de réponse de l'IA corrigée ou rejetée
 
 Décrire un cas où la réponse proposée était fausse ou inadaptée, et la correction apportée :
+
+### Exemple de réponse de l'IA corrigée ou rejetée
+
+Décrire un cas où la réponse proposée était fausse ou inadaptée, et la correction apportée :
+
+- **Modélisation initiale trop simple (rejetée) :** Au début, la proposition mettait le nom de la parcelle en texte libre dans la table `intervention` et ne contenait que 5 interventions sur 2 jours. On a corrigé ça en créant une vraie table `parcelle` (avec sa surface en hectares connue à l'avance), une table `affectation` pour bloquer le binôme chauffeur/tracteur sur la journée, et on a complété les données de test pour avoir 10 interventions sur 3 jours.
+- **Erreur de routes et middleware (corrigée) :** Le code proposé gardait le `AuthMiddleware` du projet de départ et mettait `app\` en minuscule, ce qui bloquait le site en erreur 500. On a supprimé le middleware inutile et corrigé le namespace en `App\`.
 
 ---
 
@@ -412,19 +444,24 @@ Décrire un cas où la réponse proposée était fausse ou inadaptée, et la cor
 
 ### Fonctionnalités opérationnelles
 
--
+- Création de la base SQLite (`tracteur`, `chauffeur`, `parcelle`, `affectation`, `intervention`, `panne`, `parametre_salaire`) avec jeu de données de test sur 3 jours.
+- Calculs SQL et affichage des bilans : activité par jour, bénéfice par tracteur et par jour, interventions les plus rentables et taux de pannes mensuel (base 22 jours).
+- Application web PHP Flight MVC complète : formulaire d'ajout d'intervention, liste journalière filtrable par date, disponibilité des tracteurs et calcul des salaires avec modification des pourcentages.
 
 ### Points bloquants restants
 
--
+- Aucun point bloquant sur les fonctionnalités demandées ; seul le contrôle de chevauchement d'heures entre deux interventions d'un même chauffeur dans une même journée n'est pas encore bloqué automatiquement lors de la saisie.
 
 ### Apprentissages principaux (3 lignes maximum par étudiant)
 
-- Étudiant 1 :
-- Étudiant 2 :
+- **Étudiant 1 :** Maîtrise des requêtes SQL avancées sous SQLite (`NOT EXISTS`, sous-requêtes corrélées pour l'historique des taux de salaire, calcul de durée avec `julianday`) et intégration dans le modèle MVC de FlightPHP.
+- **Étudiant 2 :**  Structuration d'une application web complète en PHP Flight MVC avec SQLite (conception des tables, requêtes de regroupement `GROUP BY` et `SUM`, formulaires d'insertion et filtres par date).
+
 
 ### Déclaration
 
 Nous déclarons que chaque membre du binôme peut expliquer l'ensemble du code et des requêtes rendus.
 
 Signatures (noms) : 
+henintsoa
+anja
