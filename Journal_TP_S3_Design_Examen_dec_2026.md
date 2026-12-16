@@ -301,7 +301,7 @@ Test réalisé (avant et après modification) :
 
 ### 7.2 Pages réalisées
 
-| Page | Route | Contrôleur et methode | Réalisee (oui, non, partielle) | Responsable |
+| Page | Route | Contrôleur et methode | Realisee (oui, non, partielle) | Responsable |
 |---|---|---|---|---|
 | Saisie d'une intervention | | | | |
 | Liste par jour avec filtre sur la date | | | | |
@@ -309,7 +309,7 @@ Test réalisé (avant et après modification) :
 
 ### 7.3 Captures d'écran
 
-Ajouter les images dans le dossier `captures/` du dépôt et les référencer :
+Ajouter les images dans le dossier `captures/` du depôt et les référencer :
 
 - Saisie d'une intervention : `![saisie](captures/saisie.png)`
 - Liste par jour : `![liste](captures/liste.png)`
